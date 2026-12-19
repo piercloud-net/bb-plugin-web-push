@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.0.0
+        with:
+          node-version: 22
+      # bb builds this plugin with its own esbuild at install, which erases types
+      # without reading them: this is the only place the types are checked.
+      - name: typecheck
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund typescript@5.9 @types/node@22
+          npx tsc --noEmit -p tsconfig.json
+
+  suite:
+    name: suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.0.0
+        with:
+          node-version: 22
+      - name: node test/run.ts
+        run: node test/run.ts
+
+  probe:
+    name: probe (real browser, real push service)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.0.0
+        with:
+          node-version: 22
+      # The probe is the only test that needs a browser AND the network: it asks
+      # Chromium for a real subscription and lets the browser vendor's push
+      # service carry the message. It skips (green) when no browser is installed,
+      # and it is the job to watch when the mechanism this whole plugin rests on
+      # — a root-scope worker from a plugin sub-path — ever stops holding.
+      - name: node test/probe.ts
+        run: node test/probe.ts
+        env:
+          PC_WEBPUSH_PROBE: if-present
+
+  key-material-grep:
+    name: key-material-grep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No private key material in a tracked file
+        # A VAPID private key in a repository is a repository anyone can push to
+        # any subscription this slice ever minted. The suite's synthetic keys are
+        # generated at run time, never committed.
+        run: |
+          set -euo pipefail
+          fail=0
+          if git ls-files -z | xargs -0 grep -Il 'BEGIN [A-Z ]*PRIVATE KEY' ; then
+            echo "::error::private key material in a tracked file"
+            fail=1
+          fi
+          live='(ghp_|github_pat_|sk-(proj|live|ant)-|AKIA[0-9A-Z]{16}|xox[baprs]-)'
+          if git ls-files -z ':(exclude).github/workflows/**' | xargs -0 grep -InE "$live" ; then
+            echo "::error::a live credential shape is in a tracked file"
+            fail=1
+          fi
+          [ "$fail" -eq 0 ]
+          echo "no credentials in tracked files (OK)"
