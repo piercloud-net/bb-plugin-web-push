@@ -1,0 +1,83 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "This repository's pins are GitHub Actions, pinned by commit digest with the release in the trailing comment (bb-plugin-web-push's CI and release workflows), and the typechecker version its CI installs by name (typescript@5.9). Both are covered below. The policy is the fleet's, copied rather than inherited: the hosted Renovate app has no fleet config to inherit (cad0p/pc-renovate presets/fleet.json is private, and the self-hosted bot deliberately never autodiscovers public repositories). A repository may tighten these values and must not loosen them.",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The typechecker version CI installs by name (typescript@5.9). It is a command, not a dependency in package.json, so no package manager sees it: without this manager the pin is invisible to every updater. The pin is deliberately major.minor and extractVersion keeps it that way, so a 5.10 release arrives as typescript@5.10 rather than 5.10.2. @types/node@22 and node-version: 22 are NOT managed: a major-only pin already floats to the newest release inside that major at every CI run, so there is nothing to bump, and the major move is a human's decision.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/^package\\.json$/"
+      ],
+      "matchStrings": [
+        "typescript@(?<currentValue>\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "typescript",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)$",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "GitHub Actions get a 7-day soak and never automerge: an action executes with the workflow's permissions from the moment its branch exists, so it is the slowest class to adopt (the fleet's own rule, presets/fleet.json in cad0p/pc-renovate).",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "minimumReleaseAge": "7 days",
+      "automerge": false,
+      "pinDigests": true
+    },
+    {
+      "description": "Majors are always manual, including vulnerability fixes.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The update types Renovate cannot age (pin, bump, lockfileUpdate, rollback) are refused rather than exempted, so the soak below is true of everything that opens. A range-shape move is a human's pin, not a bot's.",
+      "matchUpdateTypes": [
+        "pin",
+        "bump",
+        "lockfileUpdate",
+        "rollback"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "One grouped PR per repository for every non-major update Renovate can age (owner ruling 2026-11-22); majors stay one PR each.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "groupName": "non-major updates"
+    },
+    {
+      "description": "A vulnerability alert that names a fix release skips the soak for every update type and manager. Last on purpose: packageRules apply in order, so a rule placed after it would re-apply an age to a fix.",
+      "matchJsonata": [
+        "isVulnerabilityAlert = true and $exists(vulnerabilityFixVersion)"
+      ],
+      "minimumReleaseAge": null
+    }
+  ],
+  "extends": [
+    "config:recommended"
+  ],
+  "pinDigests": true,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "vulnerabilityFixStrategy": "lowest"
+  },
+  "minimumReleaseAge": "1 day",
+  "internalChecksFilter": "strict",
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "labels": [
+    "dependencies"
+  ],
+  "automerge": false
+}
