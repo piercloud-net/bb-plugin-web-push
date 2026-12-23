@@ -99,8 +99,8 @@ export function PushSettings() {
       installRequired ? h("button", { type: "button", className: "text-sm underline", disabled: true }, PUSH_COPY.enable) : null));
 }
 
-export default definePluginApp((app: any) => {
-  app.settingsSection({
+export default definePluginApp((app) => {
+  app.slots.settingsSection({
     id: "wake",
     title: PUSH_COPY.sectionTitle,
     description: PUSH_COPY.sectionDescription,
@@ -108,7 +108,7 @@ export default definePluginApp((app: any) => {
   });
   app.contentScripts.register({
     id: "worker",
-    mount: async (context: any) => {
+    mount: async (context) => {
       // Register the worker on every frontend generation: a reload must never
       // leave the browser pointing at a stale bundle, and registration is
       // idempotent. The route and the header that make root scope legal are the

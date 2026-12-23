@@ -168,6 +168,13 @@ test("Q3 B: every push pads to ONE plaintext size and ONE ciphertext size", () =
   assert.throws(() => padPlaintext(Buffer.alloc(RECORD_BYTES)), /does not fit/);
 });
 
+test("the advertised rs exceeds the full encrypted record (RFC 8291 section 4)", () => {
+  const { body } = sealRecord(padPlaintext(Buffer.from("hello")), rfcSubscription);
+  const rs = body.readUInt32BE(16);
+  const headerBytes = 21 + body.readUInt8(20);
+  assert.ok(rs > body.length - headerBytes, "the final record includes the authentication tag");
+});
+
 test("a testing push channel is named, so a probe run there is a skip and not a red", () => {
   // Measured on the CI runner 2026-12-21: the preprod sender, 410 on a 20-second-old
   // subscription, then 200 with no notification — and the day before, delivered.

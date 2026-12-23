@@ -38,8 +38,9 @@ export const MAX_URL_BYTES = 128;
 /** The one fixed plaintext size every push carries (Q3 B). */
 export const RECORD_BYTES = 3072;
 
-/** The aes128gcm record size we declare in the header; it must be >= the record. */
-export const RECORD_SIZE_FIELD = RECORD_BYTES;
+/** RFC 8291 §4 requires rs > padded plaintext + 16-byte authentication tag.
+ * Use the RFC example's 4096-byte limit. The wire length stays fixed. */
+export const RECORD_SIZE_FIELD = 4096;
 
 /** How long the push service may hold a push while the device is offline. */
 export const TTL_SECONDS = 3600;

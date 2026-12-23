@@ -15,7 +15,22 @@ declare module "react" {
 }
 
 declare module "@get-bb/plugin-sdk/app" {
-  export const definePluginApp: any;
+  export function definePluginApp(setup: (app: {
+    slots: {
+      settingsSection(registration: {
+        id: string;
+        title: string;
+        description: string;
+        component: () => unknown;
+      }): void;
+    };
+    contentScripts: {
+      register(registration: {
+        id: string;
+        mount: (context: { signal: AbortSignal }) => Promise<void>;
+      }): void;
+    };
+  }) => void): unknown;
   export const useBbNavigate: any;
   export const useRpc: any;
   export const useRealtime: any;
