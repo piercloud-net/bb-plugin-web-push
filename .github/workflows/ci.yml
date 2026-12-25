@@ -25,7 +25,7 @@ jobs:
       - name: typecheck
         run: |
           set -euo pipefail
-          npm install --no-save --no-audit --no-fund typescript@5.9 @types/node@22
+          npm install --no-save --no-audit --no-fund typescript@7.2 @types/node@22
           npx tsc --noEmit -p tsconfig.json
 
   suite:
